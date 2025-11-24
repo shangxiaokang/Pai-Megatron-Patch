@@ -41,17 +41,18 @@ def convert(dataset_dir, max_count=10000):
     add_handlers(default_handlers, "mp3s", lambda data: pickle.dumps([audioencoder(d) for d in data]))
 
     with wds.ShardWriter(os.path.join(output, 'pretrain-%d.tar'), maxcount=max_count) as shard_writer:
-        for entry in range(2):
+        for entry in range(800):
             image_datas = []
-            image_datas.append(cv2.imread(os.path.join(current_dir, "australia.jpg"), cv2.IMREAD_UNCHANGED))
+            image_datas.append(cv2.imread(os.path.join(current_dir, 'images_and_texts', f"{entry}.png"), cv2.IMREAD_UNCHANGED))
 
             video_datas = []
-            video_datas.append([cv2.imread(os.path.join(current_dir, "australia.jpg"), cv2.IMREAD_UNCHANGED), cv2.imread(os.path.join(current_dir, "australia.jpg"), cv2.IMREAD_UNCHANGED)])
+            # video_datas.append([cv2.imread(os.path.join(current_dir, images_and_texts, f"{entry}.png"), cv2.IMREAD_UNCHANGED), cv2.imread(os.path.join(current_dir, "australia.jpg"), cv2.IMREAD_UNCHANGED)])
+
+            text = open(os.path.join(current_dir, 'images_and_texts', f"{entry}.txt"), 'r', encoding='utf-8').readline()
 
             conversations = [
-                {"role": "system", "content": "你是个有用无害的助手"},
-                {"role": "user", "content": "<image>图片中是什么，<video>视频中是什么"},
-                {"role": "assistant", "content": "图片中是一个大象，视频中是一只小狗在草地上奔跑"}
+                {"role": "user", "content": "<image>Describe this image."},
+                {"role": "assistant", "content": f"{text}"}
             ]
 
             sample = {

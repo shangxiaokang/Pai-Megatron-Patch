@@ -15,6 +15,7 @@ export TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=true
 NUM_NODES=${WORLD_SIZE:-1}
 NODE_RANK=${RANK:-0}
 GPUS_PER_NODE=${KUBERNETES_CONTAINER_RESOURCE_GPU:-$(python -c "import torch; print(torch.cuda.device_count())")}
+GPUS_PER_NODE=8
 [ -z "$MASTER_ADDR" ] && export MASTER_ADDR=localhost
 [ -z "$MASTER_PORT" ] && export MASTER_PORT=${MASTER_PORT:-$(shuf -n 1 -i 10000-65535)}
 DISTRIBUTED_ARGS=(
@@ -26,17 +27,18 @@ DISTRIBUTED_ARGS=(
 )
 
 TP=4
-PP=4
-EP=4
+PP=1
+EP=8
 ETP=1
 CP=1
 MBS=1
-GBS=32
+GBS=2
 SEQ_LEN=4096
+your_wds_output_dir=/mnt/Pai-Megatron-Patch/toolkits/multimodal_data_preprocessing/cord-v2
 TRAIN_DATA_PATH=${your_wds_output_dir}
 VALID_DATA_PATH=${your_wds_output_dir}
 PRETRAIN_CHECKPOINT_PATH=/mnt/qwen3-vl-ckpts/Qwen3-VL-30B-A3B-Instruct-to-mcore
-TRAIN_ITERS=500
+TRAIN_ITERS=20
 LR_WARMUP_ITERS=50
 LR_DECAY_ITERS=450
 
@@ -81,6 +83,7 @@ MODEL_ARGS=(
     --rotary-percent 1.0
     --padded-vocab-size 152064
     --patch-tokenizer-type Qwen2VLTokenizer
+    --moe-layer-recompute
 )
 
 TRAINING_ARGS=(
@@ -102,7 +105,6 @@ TRAINING_ARGS=(
     --lr-warmup-iters ${LR_WARMUP_ITERS}
     --train-data-path ${TRAIN_DATA_PATH}
     --valid-data-path ${VALID_DATA_PATH}
-    --split 99,1,0
     --num-workers 0
     --disable-vision-class-token
     --dataloader-type external
@@ -111,12 +113,12 @@ TRAINING_ARGS=(
     --no-save-optim
     --no-check-for-nan-in-loss-and-grad
     --manual-gc
-    --manual-gc-interval 10
+    --manual-gc-interval 100
     --no-load-optim
     --no-load-rng
     --auto-detect-ckpt-format
     --save-interval 5000000
-    --eval-iters 32
+    --eval-iters 1
     --eval-interval 20000000
     --dist-ckpt-strictness log_all
     --log-timers-to-tensorboard
@@ -146,6 +148,7 @@ cmd="torchrun ${DISTRIBUTED_ARGS[@]} pretrain_qwen.py \
     ${TRAINING_ARGS[@]} \
     ${INFRA_ARGS[@]}"
 
+time=`date "+%Y%m%d%H%M"`
 echo $cmd
-eval $cmd 2>&1 | tee run_qwen3_vl.log ; exit ${PIPESTATUS[0]}
+eval $cmd 2>&1 | tee run_qwen3_vl_$time.log ; exit ${PIPESTATUS[0]}
 set +x
